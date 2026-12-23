@@ -5,6 +5,7 @@ from .board import Point
 from .copper import Net, Route
 from .model import Finding, Layout
 from .names import Role
+from .path import Step, steps
 from .rules import Limits
 
 
@@ -18,6 +19,7 @@ class Arrival:
     group: str                                   # byte 0, or address
     package_ps: float
     route: Route
+    path: list[Step]                             # the route in steps, for people
     at: Point                                    # the DRAM ball
     skew: float | None = None                    # to DQS or CK, ps; None if it is not matched
     limit: float | None = None
@@ -38,7 +40,8 @@ def arrivals(layout: Layout, nets: dict[Role, Net], delays: dict[str, float]) ->
             pad = net.pads[number]
             if pad.ref in layout.chips:
                 out[role, pad.ref] = Arrival(i.ports[role], ball, layout.net(role), pad.ref,
-                                             "address" if shared else f"byte {role[1]}", delays.get(ball, 0.0), route, pad.at)
+                                             "address" if shared else f"byte {role[1]}", delays.get(ball, 0.0), route,
+                                             steps(net, route), pad.at)
     return out
 
 

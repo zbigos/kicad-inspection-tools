@@ -38,7 +38,8 @@ In `ddrcheck/`:
 | `wiring.py` | swaps, and `sync` |
 | `speed.py`, `copper.py` | signal speed, and a net as a graph with its shortest routes |
 | `topology.py`, `timing.py` | the rules on routing and on skew |
-| `report.py`, `render.py` | the files written |
+| `path.py` | a route as steps for people: track, via, track |
+| `report.py`, `render.py`, `render_delays.py` | the files written: tables and JSON, the map, the delays |
 
 - If the pinout is wrong, `check.py` goes on with the balls as wired. So the timing is that of the board, not of the mistake.
 - `wiring.py` must accept everything AMD allows to be swapped and nothing else.
@@ -46,4 +47,4 @@ In `ddrcheck/`:
 - Every rule needs a test that breaks it and a line in `docs/rules.md`.
 - A limit needs its AMD document next to it, in the code and in the docs.
 - No Python file over 350 lines, tests and examples included: `tests/test_file_length.py` and CI fail on it; aim for 250. `mypy ddrcheck` and `pytest` have to pass.
-- After changing the example, run `make_board.py` again and copy the map to `docs/img/`.
+- After changing the example, run `make_board.py` again and copy the map and `delays_address_U2.png` to `docs/img/`.

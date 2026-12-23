@@ -19,9 +19,9 @@ class Speed:
         return abs(self.depth[a] - self.depth[b]) if self.depth else 0.0
 
     def span(self, ends: tuple[str, str]) -> list[str]:
-        """The copper layers a via passes, or just its ends without a stackup."""
-        names = list(self.depth)
-        if not names:
+        """The copper layers a via passes. Without a stackup, the inner ones are those that have a speed, in that order."""
+        names = list(self.depth) or ["F.Cu", *(name for name in self.ps_per_mm if name not in ("F.Cu", "B.Cu")), "B.Cu"]
+        if not set(ends) <= set(names):
             return list(ends)
         first, last = sorted(names.index(name) for name in ends)
         return names[first:last + 1]

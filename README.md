@@ -4,9 +4,15 @@ Checks the DDR3 or DDR4 routing of a KiCad board against the pinout that
 [ballout](https://github.com/zbigos/xilinx-ballout-tools) planned: pin swaps, connections, fly-by order, vias, and
 length matching with the FPGA's package delays.
 
+![Delay of every address signal, step by step](docs/img/delays.png)
+
+*Where the delay of the address signals comes from. The tracks differ in length on purpose: they make up for the FPGA's package
+and for how deep the vias go. Red outlines are the unused ends of the vias.*
+
 ![The example with two planted faults](docs/img/two_chips.png)
 
-*The example board. 1: two address balls were swapped in layout. 2: a data line is 2 mm too long.*
+*The example board from above. 1: two address balls were swapped in layout. 2: a data line is 2 mm too long. It is made by a
+script, with one net per row, and is not a layout to copy.*
 
 **Jump to:** [quick start](#quick-start) · [with ballout](#with-ballout) · [what is checked](docs/rules.md) · [output](docs/output.md) ·
 [package delays](#package-delays) · [limits](#limits)
@@ -29,8 +35,9 @@ every memory interface:
 | File | Holds |
 |---|---|
 | `map.png` | the DRAM copper, with the numbers of the findings |
-| `report.md` | the findings, and the delay of every signal at every chip |
-| `skews.csv` | the same delays, for a spreadsheet |
+| `delays_*.png` | for every byte and the address group, at every chip: package, tracks and vias of each signal, and the layers from the side |
+| `report.md` | the findings, and the same delays as tables |
+| `skews.csv` | the totals, for a spreadsheet |
 | `check.json` | all of that and the DRAM copper, for other tools: [docs/output.md](docs/output.md) |
 
 `--json` prints the findings for scripts and agents. The exit code is 0 without errors, 1 with errors, and 2 if the board

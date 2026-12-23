@@ -3,7 +3,7 @@ import math
 import re
 from collections import defaultdict
 
-from .board import Point, Via
+from .board import Point
 from .copper import Edge, Net, Node, Route
 from .model import Finding, Layout
 from .names import Role
@@ -189,30 +189,30 @@ def _tracks(layout: Layout, nets: dict[Role, Net], rules: Rules) -> list[Finding
             + _list(layout, "error", "WIDTH", "not the width that the rules ask for", dict(width_bad)))
 
 
-def _used(net: Net, number: int, via: Via) -> list[str]:
-    """The layers on which something is connected to a via, top to bottom."""
-    return [layer for layer in net.speed.span(via.ends)
-            if any(edge.kind != "via" for edge in net.edges[("via", number, layer)])]
-
-
 def _via_stubs(layout: Layout, nets: dict[Role, Net], rules: Rules) -> list[Finding]:
     places: dict[Role, list[Point]] = defaultdict(list)
+    longest = 0.0
     for role, net in nets.items():
         for number, via in enumerate(net.vias):
-            used = _used(net, number, via)
-            if used and max(net.speed.between(via.ends[0], used[0]), net.speed.between(used[-1], via.ends[1])) > rules.via_stub_mm:
+            if (stub := max(net.stubs(number))) > rules.via_stub_mm:
                 places[role].append(via.at)
-    return _list(layout, "warning", "VIA_STUB", f"vias with more than {rules.via_stub_mm:g} mm unused", dict(places))
+                longest = max(longest, stub)
+    return _list(layout, "warning", "VIA_STUB", f"vias with more than {rules.via_stub_mm:g} mm unused, up to {longest:.2f} mm",
+                 dict(places))
 
 
 def _return_vias(layout: Layout, nets: dict[Role, Net], rules: Rules) -> list[Finding]:
     ground = [via.at for via in layout.board.vias if re.fullmatch(rules.ground, via.net)]
     places: dict[Role, list[Point]] = defaultdict(list)
+    farthest = 0.0
     for role, net in nets.items():
         for number, via in enumerate(net.vias):
-            if len(_used(net, number, via)) > 1 and min((math.dist(via.at, at) for at in ground), default=math.inf) > rules.return_via_mm:
+            distance = min((math.dist(via.at, at) for at in ground), default=math.inf)
+            if len(net.used(number)) > 1 and distance > rules.return_via_mm:
                 places[role].append(via.at)
-    return _list(layout, "warning", "NO_RETURN_VIA", f"changes layer with no ground via within {rules.return_via_mm:g} mm",
+                farthest = max(farthest, distance)
+    nearest = f", the worst is {farthest:.2f} mm away" if ground else ""
+    return _list(layout, "warning", "NO_RETURN_VIA", f"changes layer with no ground via within {rules.return_via_mm:g} mm{nearest}",
                  dict(places))
 
 

@@ -25,6 +25,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     results = [check(board, interface, delays, rules) for interface in interfaces(pinout)]
     if args.out:
         from .render import draw                 # matplotlib is slow to import
+        from .render_delays import draw_all
         for result in results:
             folder = args.out / result.layout.interface.name
             folder.mkdir(parents=True, exist_ok=True)
@@ -32,6 +33,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             report.write_report(result, args.board.name, folder / "report.md")
             report.write_json(result, args.board, folder / "check.json")
             draw(result, folder / "map.png")
+            draw_all(result, folder)
     ok = not any(result.errors for result in results)
     if args.json:
         print(json.dumps(dict(ok=ok, interfaces=[report.summary(result) for result in results]), indent=1))

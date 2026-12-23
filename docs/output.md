@@ -32,3 +32,7 @@ A signal has:
 | package_ps, board_ps | delay inside the FPGA's package, and from there to the DRAM ball |
 | skew_ps, limit_ps | to DQS for a byte and to CK for the address group. For P and N of a pair, half their distance. Empty for RESET |
 | length_mm, vias | the way that was timed: length on each layer, and the number of layer changes |
+| path | the same way step by step, from the FPGA ball to the DRAM ball, see below |
+
+The steps of a `path` add up to `board_ps`. Each has `kind` (`track` or `via`), `layer`, `mm` and `ps`. A via also has `to`, the
+layer where the signal leaves it, and `stub_mm`, the longer of its unused ends. A stub is no part of the delay.

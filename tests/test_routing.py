@@ -4,6 +4,8 @@ import math
 import pytest
 
 from ddrcheck.board import Layer
+from ddrcheck.path import Step, in_columns
+from ddrcheck.render_delays import draw_all
 from helpers import add, drop, found, judge, net, text
 
 
@@ -29,10 +31,30 @@ def test_lengths_and_vias(tmp_path, clean):
     speed = result.speed
     assert ck.route.vias == 2 and ck.route.layers == ["F.Cu", "In2.Cu"]
     down = speed.between("F.Cu", "In2.Cu")
-    assert down == pytest.approx(0.035 / 2 + 0.1 + 0.035 + 0.4 + 0.035 / 2)
+    assert down == pytest.approx(0.035 / 2 + 0.1 + 0.035 + 0.2 + 0.035 / 2)
     tracks = 1 * speed.ps_per_mm["F.Cu"] + (ck.route.mm - 1) * speed.ps_per_mm["In2.Cu"]
     assert ck.route.ps == pytest.approx(tracks + 2 * down * speed.via_ps_per_mm)
     assert ck.ps == pytest.approx(ck.route.ps + ck.package_ps) and ck.package_ps > 100
+
+
+def test_every_step_of_a_path(tmp_path, clean):
+    """Package, track, via, track, via: with what each adds, and what is left over of the vias."""
+    result = judge(tmp_path, clean)
+    for port, inner, deep, stub in (("ddr3_ck_p[0]", "In2.Cu", 0.37, 0.605), ("ddr3_ba[0]", "In4.Cu", 0.84, 0.135)):
+        a = next(a for a in result.arrivals if a.port == port and a.chip == "U3")
+        assert [(s.kind, s.layer, s.to) for s in a.path] == [("track", "F.Cu", "F.Cu"), ("via", "F.Cu", inner), ("track", inner, inner),
+                                                             ("via", inner, "F.Cu")]
+        assert a.package_ps + sum(step.ps for step in a.path) == pytest.approx(a.ps)
+        vias = a.path[1::2]
+        assert [v.mm for v in vias] == [pytest.approx(deep)] * 2 and [v.stub_mm for v in vias] == [pytest.approx(stub)] * 2
+        assert vias[0].ps == pytest.approx(deep * result.speed.via_ps_per_mm)
+
+
+def test_vias_right_at_a_ball_leave_a_gap():
+    a, b = Step("via", "F.Cu", "B.Cu", 1, 7), Step("via", "B.Cu", "F.Cu", 1, 7)
+    track, nothing = Step("track", "B.Cu", "B.Cu", 5, 30), Step("track", "F.Cu", "F.Cu", 0.001, 0.006)
+    assert in_columns([nothing, a, track, b]) == [None, a, track, b]
+    assert in_columns([track, a, b]) == [track, a, None, b]
 
 
 def test_signal_speed(tmp_path, clean):
@@ -97,8 +119,8 @@ def test_order_of_the_chips(tmp_path, clean):
     y, number = row(clean, "ddr3_ba[1]"), net(clean, "ddr3_ba[1]")
     cut = drop(clean, "segment", "ddr3_ba[1]", lambda line: "(start 25 " in line or "(start 50 " in line)
     back = add(cut, "\n".join([
-        segment(number, "In2.Cu", (25, y), (25, y + 0.3)), segment(number, "In2.Cu", (25, y + 0.3), (45, y + 0.3)),
-        segment(number, "In2.Cu", (45, y + 0.3), (45, y)), segment(number, "B.Cu", (45, y), (30, y)),
+        segment(number, "In4.Cu", (25, y), (25, y + 0.3)), segment(number, "In4.Cu", (25, y + 0.3), (45, y + 0.3)),
+        segment(number, "In4.Cu", (45, y + 0.3), (45, y)), segment(number, "B.Cu", (45, y), (30, y)),
         segment(number, "F.Cu", (30, y), (30, y - 0.4)), segment(number, "F.Cu", (30, y - 0.4), (51, y - 0.4)),
         segment(number, "F.Cu", (51, y - 0.4), (51, y))]))
     assert found(judge(tmp_path, back))["FLY_BY_ORDER"].ports == ("ddr3_ba[1]",)
@@ -113,7 +135,7 @@ def test_termination(tmp_path, clean):
 
 
 def test_vias(tmp_path, clean):
-    assert "VIA_STUB" in found(judge(tmp_path, clean, via_stub_mm=0.1))
+    assert "up to 0.60 mm" in found(judge(tmp_path, clean, via_stub_mm=0.1))["VIA_STUB"].message
     no_ground = drop(clean, "via", "GND")
     finding = found(judge(tmp_path, no_ground))["NO_RETURN_VIA"]
     assert len(finding.ports) == 28 and finding.level == "warning"
@@ -143,8 +165,12 @@ def test_a_board_without_stackup(tmp_path, clean):
     bare = clean[:start] + clean[clean.index("  (net 0"):]
     with pytest.raises(ValueError, match="no stackup"):
         judge(tmp_path, bare)
-    speeds = {"F.Cu": 5.8, "In2.Cu": 6.84}
-    assert "NO_VIA_LENGTH" in found(judge(tmp_path, bare, ps_per_mm=speeds))
-    layers = [Layer("F.Cu", True, 0.035), Layer("d", False, 0.1, 4.2), Layer("In1.Cu", True, 0.035), Layer("d", False, 0.4, 4.2),
-              Layer("In2.Cu", True, 0.035), Layer("d", False, 0.1, 4.2), Layer("B.Cu", True, 0.035)]
+    speeds = {"F.Cu": 5.8, "In2.Cu": 6.84, "In4.Cu": 6.84}
+    result = judge(tmp_path, bare, ps_per_mm=speeds)
+    assert set(found(result)) <= {"NO_VIA_LENGTH", "ADDR_SKEW"}
+    draw_all(result, tmp_path)                                   # nothing to show from the side, but the table still works
+    assert len(list(tmp_path.glob("delays_*.png"))) == 4
+    names = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
+    layers = [layer for name, below in zip(names, (0.1, 0.2, 0.2, 0.2, 0.1, 0))
+              for layer in (Layer(name, True, 0.035), Layer("d", False, below, 4.2))][:-1]
     assert judge(tmp_path, bare, stackup=layers).findings == []

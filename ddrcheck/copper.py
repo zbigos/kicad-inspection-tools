@@ -99,9 +99,13 @@ class Net:
         pads = [(pad, ("pad", p)) for p, pad in enumerate(self.pads) if pad.on(track.layer)]
         points += [(pad.at, node) for pad, node in pads]
         out = []
+        (left, low), (right, high) = [[f(p[k] for p in track.points) for k in (0, 1)] for f in (min, max)]
+        reach = track.width / 2 + SAME
+        points = [(p, thing) for p, thing in points                      # most are far away, which is quick to tell
+                  if left - reach <= p[0] <= right + reach and low - reach <= p[1] <= high + reach]
         for point, thing in points:
             distance, along = nearest(track.points, point)
-            if distance <= track.width / 2 + SAME:
+            if distance <= reach:
                 out.append((along, thing))
         reached = {thing for _, thing in out}
         for along, end in ((0.0, track.points[0]), (track.length(), track.points[-1])):      # ends off the pad's middle
@@ -135,6 +139,16 @@ class Net:
         if layer not in self.speed.ps_per_mm:
             raise ValueError(f"no signal speed for {layer}: it is neither in the stackup nor in ps_per_mm")
         return self.speed.ps_per_mm[layer]
+
+    def used(self, via: int) -> list[str]:
+        """The layers on which something is connected to a via, top to bottom."""
+        return [layer for layer in self.speed.span(self.vias[via].ends)
+                if any(edge.kind != "via" for edge in self.edges["via", via, layer])]
+
+    def stubs(self, via: int) -> tuple[float, float]:
+        """How much of a via is unused above and below what is connected to it, mm."""
+        used, (top, bottom) = self.used(via), self.vias[via].ends
+        return (self.speed.between(top, used[0]), self.speed.between(used[-1], bottom)) if used else (0.0, 0.0)
 
     def pieces(self) -> list[set[Node]]:
         """The nodes of each connected piece of copper, pads included."""
