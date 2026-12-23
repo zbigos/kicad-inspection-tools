@@ -15,6 +15,7 @@ PINS = ([f"DQ{i}" for i in range(8)] + ["DQS", "DQS#", "DM/TDQS", "CK", "CK#"] +
         + ["BA0", "BA1", "BA2", "RAS#", "CAS#", "WE#", "CS#", "ODT", "CKE", "RESET#", "ZQ"])
 PLAIN = {"ras_n": "RAS#", "cas_n": "CAS#", "we_n": "WE#", "cs_n[0]": "CS#", "odt[0]": "ODT", "cke[0]": "CKE",
          "reset_n": "RESET#", "ck_p[0]": "CK", "ck_n[0]": "CK#"}
+DATA, ADDRESS = 0.6, 2.0                                     # mm between rows. The data nets are close enough for crosstalk
 CHIPS = {"U2": (30.0, 0), "U3": (45.0, 1)}                   # {reference: (x, byte)}
 
 
@@ -58,19 +59,23 @@ def via(net: str, x: float, y: float) -> str:
 
 def longer(net: str, layer: str, x: float, y: float, extra: float) -> str:
     """From x to x + 24 with meanders that add `extra` mm."""
-    teeth = max(1, math.ceil(extra / 2.4))
+    high, wide = (0.3, 0.8) if layer == "F.Cu" else (1.2, 1.2)
+    teeth = min(max(1, math.ceil(extra / 2 / high)), int(22 / wide))
     height = extra / 2 / teeth
     points = [(x, y)]
     for k in range(teeth if extra else 0):
-        left = x + 1 + 1.2 * k
-        points += [(left, y), (left, y - height), (left + 0.6, y - height), (left + 0.6, y)]
+        left = x + 1 + wide * k
+        points += [(left, y), (left, y - height), (left + wide / 2, y - height), (left + wide / 2, y)]
     points.append((x + 24, y))
     return "".join(track(net, layer, a, b) for a, b in zip(points, points[1:]))
 
 
 def board(ports: dict[str, str], detour: dict[str, float]) -> str:
     """`ports` is {port: ball} as wired, `detour` the extra length of a net in mm."""
-    place = {port: 2.0 * n for n, port in enumerate(ports)}
+    place, y = {}, 0.0
+    for port in ports:
+        place[port] = y
+        y += ADDRESS if pin_of(port)[1] is None else DATA
     row = {(pin, byte): place[port] for port in ports for pin, byte in [pin_of(port)]}
     fpga = [(ball, place[port], port, "") for port, ball in ports.items()]
     nets: list[str] = []
