@@ -4,6 +4,14 @@ on:
   pull_request:
 permissions: {contents: read}
 jobs:
+  file-length:      # no Python file over 350 lines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: pip install pytest
+      - run: pytest tests/test_file_length.py
   test:
     runs-on: ubuntu-latest
     strategy:

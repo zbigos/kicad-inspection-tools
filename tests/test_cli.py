@@ -93,8 +93,3 @@ def test_every_rule_is_documented():
     names = {name for groups in used for name in groups if name}
     docs = (ROOT / "docs/rules.md").read_text()
     assert len(names) >= 23 and not [name for name in names if f"`{name}`" not in docs]
-
-
-def test_files_stay_small():
-    for path in [*ROOT.glob("ddrcheck/*.py"), *ROOT.glob("tests/*.py"), *ROOT.glob("examples/*/*.py")]:
-        assert len(path.read_text().splitlines()) <= 350, path
