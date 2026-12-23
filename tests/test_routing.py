@@ -1,6 +1,7 @@
 """One test per rule that breaks it, and the lengths."""
 import math
 
+import matplotlib.pyplot as plt
 import pytest
 
 from ddrcheck.board import Layer
@@ -32,7 +33,7 @@ def test_lengths_and_vias(tmp_path, clean):
     assert ck.route.vias == 2 and ck.route.layers == ["F.Cu", "In2.Cu"]
     down = speed.between("F.Cu", "In2.Cu")
     assert down == pytest.approx(0.035 / 2 + 0.1 + 0.035 + 0.2 + 0.035 / 2)
-    tracks = 1 * speed.ps_per_mm["F.Cu"] + (ck.route.mm - 1) * speed.ps_per_mm["In2.Cu"]
+    tracks = 1.7 * speed.ps_per_mm["F.Cu"] + (ck.route.mm - 1.7) * speed.ps_per_mm["In2.Cu"]
     assert ck.route.ps == pytest.approx(tracks + 2 * down * speed.via_ps_per_mm)
     assert ck.ps == pytest.approx(ck.route.ps + ck.package_ps) and ck.package_ps > 100
 
@@ -43,11 +44,37 @@ def test_every_step_of_a_path(tmp_path, clean):
     for port, inner, deep, stub in (("ddr3_ck_p[0]", "In2.Cu", 0.37, 0.605), ("ddr3_ba[0]", "In4.Cu", 0.84, 0.135)):
         a = next(a for a in result.arrivals if a.port == port and a.chip == "U3")
         assert [(s.kind, s.layer, s.to) for s in a.path] == [("track", "F.Cu", "F.Cu"), ("via", "F.Cu", inner), ("track", inner, inner),
-                                                             ("via", inner, "F.Cu")]
+                                                             ("via", inner, "F.Cu"), ("track", "F.Cu", "F.Cu")]
         assert a.package_ps + sum(step.ps for step in a.path) == pytest.approx(a.ps)
         vias = a.path[1::2]
         assert [v.mm for v in vias] == [pytest.approx(deep)] * 2 and [v.stub_mm for v in vias] == [pytest.approx(stub)] * 2
         assert vias[0].ps == pytest.approx(deep * result.speed.via_ps_per_mm)
+
+
+def test_more_layer_changes(tmp_path, clean):
+    """One net hops In4, In2, B, In4 through vias from top to bottom, another In4, In2, In4 through buried ones."""
+    board_text = clean
+    for port, hops in (("ddr3_ba[0]", ["In2.Cu", "B.Cu"]), ("ddr3_ba[1]", ["In2.Cu"])):
+        number, y = net(clean, port), row(clean, port)
+        ends = '"F.Cu" "B.Cu"' if len(hops) == 2 else '"In2.Cu" "In4.Cu"'
+        stops = [25 + n for n in range(len(hops) + 1)]
+        board_text = add(drop(board_text, "segment", port, lambda line: "(start 25 " in line), "\n".join(
+            [f"  (via (at {x} {y}) (size 0.3) (drill 0.15) (layers {ends}) (net {number}))" for x in stops]
+            + [segment(number, layer, (x, y), (x + 1, y)) for x, layer in zip(stops, hops)]
+            + [segment(number, "In4.Cu", (stops[-1], y), (50, y))]))
+    result = judge(tmp_path, board_text)
+    found_paths = {a.port: a for a in result.arrivals if a.chip == "U3"}
+    three, buried = found_paths["ddr3_ba[0]"], found_paths["ddr3_ba[1]"]
+    assert [s.to for s in three.path if s.kind == "via"] == ["In4.Cu", "In2.Cu", "B.Cu", "In4.Cu", "F.Cu"]
+    assert [s.unused for s in buried.path if s.kind == "via"][1:3] == [(0, 0)] * 2
+    assert three.path[3].unused == (pytest.approx(0.37), pytest.approx(0.135))
+    for a in (three, buried):
+        assert sum(step.ps for step in a.path) == pytest.approx(a.route.ps)
+    draw_all(result, tmp_path)
+    (tmp_path / "plain").mkdir()
+    draw_all(judge(tmp_path, clean), tmp_path / "plain")
+    plain, hopping = (plt.imread(folder / "delays_address_U3.png").shape for folder in (tmp_path / "plain", tmp_path))
+    assert hopping[0] > plain[0] and hopping[1] > plain[1]       # more side views, and more columns
 
 
 def test_vias_right_at_a_ball_leave_a_gap():
@@ -107,7 +134,7 @@ def test_a_track_may_end_anywhere_inside_a_pad(tmp_path, clean):
 
 def test_fly_by_stubs(tmp_path, clean):
     y, number = row(clean, "ddr3_ba[1]"), net(clean, "ddr3_ba[1]")
-    stub = add(drop(clean, "via", "ddr3_ba[1]", lambda line: "(at 45 " in line),
+    stub = add(drop(clean, "via", "ddr3_ba[1]", lambda line: "(at 44.3 " in line),
                f'  (via (at 41 {y}) (size 0.3) (drill 0.15) (layers "F.Cu" "B.Cu") (net {number}))\n'
                f'  (via (at 41 {y + 0.5}) (size 0.3) (drill 0.15) (layers "F.Cu" "B.Cu") (net {net(clean, "GND")}))\n'
                + segment(number, "F.Cu", (41, y), (45, y)))
@@ -119,8 +146,8 @@ def test_order_of_the_chips(tmp_path, clean):
     y, number = row(clean, "ddr3_ba[1]"), net(clean, "ddr3_ba[1]")
     cut = drop(clean, "segment", "ddr3_ba[1]", lambda line: "(start 25 " in line or "(start 50 " in line)
     back = add(cut, "\n".join([
-        segment(number, "In4.Cu", (25, y), (25, y + 0.3)), segment(number, "In4.Cu", (25, y + 0.3), (45, y + 0.3)),
-        segment(number, "In4.Cu", (45, y + 0.3), (45, y)), segment(number, "B.Cu", (45, y), (30, y)),
+        segment(number, "In4.Cu", (25, y), (25, y + 0.3)), segment(number, "In4.Cu", (25, y + 0.3), (44.3, y + 0.3)),
+        segment(number, "In4.Cu", (44.3, y + 0.3), (44.3, y)), segment(number, "B.Cu", (44.3, y), (29.3, y)),
         segment(number, "F.Cu", (30, y), (30, y - 0.4)), segment(number, "F.Cu", (30, y - 0.4), (51, y - 0.4)),
         segment(number, "F.Cu", (51, y - 0.4), (51, y))]))
     assert found(judge(tmp_path, back))["FLY_BY_ORDER"].ports == ("ddr3_ba[1]",)

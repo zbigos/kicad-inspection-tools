@@ -22,6 +22,7 @@ COPPER, FR4 = 0.035, 4.2
 STACK = [("F.Cu", 0.1), ("In1.Cu", 0.2), ("In2.Cu", 0.2), ("In3.Cu", 0.2), ("In4.Cu", 0.1), ("B.Cu", 0.0)]
 INNER_PS_PER_MM, OUTER_PS_PER_MM = 6.836, 5.8
 CHIPS = {"U2": (30.0, 0), "U3": (45.0, 1)}                   # {reference: (x, byte)}
+DOG_BONE = 0.7                                               # mm from a DRAM ball to its via
 
 
 def pin_of(port: str) -> tuple[str, int | None]:
@@ -126,10 +127,12 @@ def board(ports: dict[str, str], detour: dict[str, float]) -> str:
             copper += longer(port, "F.Cu", 0, y, detour.get(port, 0.0))
             copper += track(port, "F.Cu", (24, y), ([x for x, mine in CHIPS.values() if mine == byte][0], y))
             continue
-        # address: down to an inner layer, past both chips with a via at each, and up to the resistor
+        # address: down to an inner layer, past both chips with a via next to each ball, and up to the resistor
         copper += track(port, "F.Cu", (0, y), (1, y)) + via(port, 1, y) + longer(port, layer_of(port), 1, y, 18 + detour.get(port, 0.0))
         copper += track(port, layer_of(port), (25, y), (50, y)) + via(port, 50, y) + track(port, "F.Cu", (50, y), (51, y))
-        copper += "".join(via(port, x, y) for x, _ in CHIPS.values()) + "".join(via("GND", x, y + 0.5) for x in (1, 30, 45, 50))
+        ups = [x - DOG_BONE for x, _ in CHIPS.values()]
+        copper += "".join(via(port, x, y) + track(port, "F.Cu", (x, y), (x + DOG_BONE, y)) for x in ups)
+        copper += "".join(via("GND", x, y + 0.5) for x in (1, *ups, 50))
         parts += part(f"R{number}", 51, [("1", 0.0, y, port, "")], nets)
     net("GND", nets)
     copper = re.sub(r'\(net "(.+?)"\)', lambda match: f"(net {net(match[1], nets)})", copper)

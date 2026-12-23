@@ -47,4 +47,4 @@ In `ddrcheck/`:
 - Every rule needs a test that breaks it and a line in `docs/rules.md`.
 - A limit needs its AMD document next to it, in the code and in the docs.
 - No Python file over 350 lines, tests and examples included: `tests/test_file_length.py` and CI fail on it; aim for 250. `mypy ddrcheck` and `pytest` have to pass.
-- After changing the example, run `make_board.py` again and copy the map and `delays_address_U2.png` to `docs/img/`.
+- After changing the example, run `make_board.py` again and copy `delays_address_U2.png` to `docs/img/delays.png`.

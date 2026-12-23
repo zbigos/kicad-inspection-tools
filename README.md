@@ -7,12 +7,8 @@ length matching with the FPGA's package delays.
 ![Delay of every address signal, step by step](docs/img/delays.png)
 
 *Where the delay of the address signals comes from. The tracks differ in length on purpose: they make up for the FPGA's package
-and for how deep the vias go. Red outlines are the unused ends of the vias.*
-
-![The example with two planted faults](docs/img/two_chips.png)
-
-*The example board from above. 1: two address balls were swapped in layout. 2: a data line is 2 mm too long. It is made by a
-script, with one net per row, and is not a layout to copy.*
+and for how deep the vias go. Red outlines are the unused ends of the
+vias, and the green band is the allowed skew.*
 
 **Jump to:** [quick start](#quick-start) · [with ballout](#with-ballout) · [what is checked](docs/rules.md) · [output](docs/output.md) ·
 [package delays](#package-delays) · [limits](#limits)
