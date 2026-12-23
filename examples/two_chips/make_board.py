@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write board.kicad_pcb: an FPGA, two x8 DDR3 chips and a termination for every address net.
 
-Not a layout to copy: every net has its own row and there is no power. It is the smallest board that has everything the
-checks look at. The balls come from ballout's example a7_ddr3, except that two address balls were swapped "in layout".
+Not a layout to copy: every net has its own row, and there is no supply and little ground. It is the smallest board that has
+everything the checks look at. The balls come from ballout's example a7_ddr3, except that two address balls were swapped "in layout".
 """
 import csv
 import math
@@ -40,10 +40,10 @@ def net(name: str, nets: list[str]) -> int:
     return nets.index(name) + 1
 
 
-def part(ref: str, x: float, pads: list[tuple[str, float, str, str]], nets: list[str]) -> str:
-    """Pads are (number, y, net, pin name)."""
-    body = "".join(f'    (pad "{number}" smd circle (at 0 {y:g}) (size 0.4 0.4) (layers "F.Cu" "F.Mask") '
-                   f'(net {net(name, nets)} "{name}") (pinfunction "{function}"))\n' for number, y, name, function in pads)
+def part(ref: str, x: float, pads: list[tuple[str, float, float, str, str]], nets: list[str]) -> str:
+    """Pads are (number, x, y, net, pin name)."""
+    body = "".join(f'    (pad "{number}" smd circle (at {dx:g} {y:g}) (size 0.4 0.4) (layers "F.Cu" "F.Mask") '
+                   f'(net {net(name, nets)} "{name}") (pinfunction "{function}"))\n' for number, dx, y, name, function in pads)
     return (f'  (footprint "demo:{ref}" (layer "F.Cu") (at {x:g} 0)\n    (attr smd)\n    (fp_text reference "{ref}" '
             f'(at 0 -2) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))\n{body}  )\n')
 
@@ -77,7 +77,9 @@ def board(ports: dict[str, str], detour: dict[str, float]) -> str:
         place[port] = y
         y += ADDRESS if pin_of(port)[1] is None else DATA
     row = {(pin, byte): place[port] for port in ports for pin, byte in [pin_of(port)]}
-    fpga = [(ball, place[port], port, "") for port, ball in ports.items()]
+    fpga = [(ball, 0.0, place[port], port, "") for port, ball in ports.items()]
+    ground = {byte: [row[pin, byte] + DATA / 2 for pin in ("DQS", "DQ1", "DQ4", "DQ7")] for byte in (0, 1)}
+    fpga += [(f"GND{n}", -0.9, y, "GND", "GND") for n, y in enumerate(ground[0] + ground[1])]
     nets: list[str] = []
     parts, copper = part("U1", 0, fpga, nets), ""
     for ref, (x, mine) in CHIPS.items():
@@ -86,8 +88,11 @@ def board(ports: dict[str, str], detour: dict[str, float]) -> str:
             byte = mine if (pin, mine) in row else None
             y = row.get((pin, byte), -2.0 - n)
             name = next((port for port in ports if pin_of(port) == (pin, byte)), f"{ref}-{pin}")
-            pads.append((f"{'ABCDEFGHJKLMN'[n % 13]}{n // 13 + 1}", y, name, pin))
+            pads.append((f"{'ABCDEFGHJKLMN'[n % 13]}{n // 13 + 1}", 0.0, y, name, pin))
+        pads += [(f"GND{n}", 0.9, y, "GND", "VSS") for n, y in enumerate(ground[mine])]
         parts += part(ref, x, pads, nets)
+    copper += "".join(via("GND", -0.9, y) for y in ground[0] + ground[1])
+    copper += "".join(via("GND", x + 0.9, y) for x, mine in CHIPS.values() for y in ground[mine])
     for number, port in enumerate(ports):
         y, byte = place[port], pin_of(port)[1]
         if byte is not None:
@@ -98,7 +103,7 @@ def board(ports: dict[str, str], detour: dict[str, float]) -> str:
         copper += track(port, "F.Cu", (0, y), (1, y)) + via(port, 1, y) + longer(port, "In2.Cu", 1, y, 18 + detour.get(port, 0.0))
         copper += track(port, "In2.Cu", (25, y), (50, y)) + via(port, 50, y) + track(port, "F.Cu", (50, y), (51, y))
         copper += "".join(via(port, x, y) for x, _ in CHIPS.values()) + "".join(via("GND", x, y + 0.5) for x in (1, 30, 45, 50))
-        parts += part(f"R{number}", 51, [("1", y, port, "")], nets)
+        parts += part(f"R{number}", 51, [("1", 0.0, y, port, "")], nets)
     net("GND", nets)
     copper = re.sub(r'\(net "(.+?)"\)', lambda match: f"(net {net(match[1], nets)})", copper)
     names = "".join(f'  (net {n} "{name}")\n' for n, name in enumerate(["", *nets]))
