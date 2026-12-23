@@ -30,7 +30,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             folder.mkdir(parents=True, exist_ok=True)
             report.write_skews(result, folder / "skews.csv")
             report.write_report(result, args.board.name, folder / "report.md")
-            report.write_json(result, args.board.name, folder / "check.json")
+            report.write_json(result, args.board, folder / "check.json")
             draw(result, folder / "map.png")
     ok = not any(result.errors for result in results)
     if args.json:

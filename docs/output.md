@@ -9,6 +9,7 @@ Lengths are in mm, delays in ps, and places are KiCad's coordinates with y point
 |---|---|
 | `format` | 1. It goes up when a key changes its meaning or is removed |
 | `board` | name of the board file |
+| `board_sha256` | checksum of the board file, to tell whether two results are of the same layout |
 | `interface` | ballout's name for the memory interface |
 | `type` | `ddr3` or `ddr4` |
 | `ok` | true if there are no errors |

@@ -1,5 +1,6 @@
 """Files written for a checked board: the skew table, a report, and JSON for other tools."""
 import csv
+import hashlib
 import json
 from itertools import groupby
 from dataclasses import asdict
@@ -23,7 +24,7 @@ def text(result: Result) -> str:
     return "\n".join(lines)
 
 
-def write_json(result: Result, board: str, path: Path) -> None:
+def write_json(result: Result, board: Path, path: Path) -> None:
     """Everything another tool needs without reading the board again. docs/output.md describes it."""
     layout, interface = result.layout, result.layout.interface
     kind = "ddr4" if interface.ddr4 else "ddr3"
@@ -36,7 +37,7 @@ def write_json(result: Result, board: str, path: Path) -> None:
     vias = [dict(net=v.net, at=v.at, size=v.size, ends=v.ends) for net in result.nets.values() for v in net.vias]
     pads = [dict(net=p.net, ref=p.ref, number=p.number, at=[round(x, 4) for x in p.at], layers=sorted(p.layers))
             for net in result.nets.values() for p in net.pads]
-    data = dict(format=1, board=board, type=kind, **summary(result), limits=asdict(result.limits), signals=signals,
+    data = dict(format=1, board=board.name, board_sha256=hashlib.sha256(board.read_bytes()).hexdigest(), type=kind, **summary(result), limits=asdict(result.limits), signals=signals,
                 speed=dict(ps_per_mm=result.speed.ps_per_mm, via_ps_per_mm=result.speed.via_ps_per_mm, depth_mm=result.speed.depth),
                 copper=dict(tracks=copper, vias=vias, pads=pads))
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
