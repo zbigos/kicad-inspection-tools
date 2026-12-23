@@ -1,0 +1,61 @@
+port,ball,block,group,min_ps,max_ps,mean_ps
+ddr3_dqs_p[0],P5,ddr3,ddr3 byte 0,95.963,96.928,96.445
+ddr3_dqs_n[0],P4,ddr3,ddr3 byte 0,92.46,93.389,92.924
+ddr3_dq[0],R1,ddr3,ddr3 byte 0,117.015,118.191,117.603
+ddr3_dq[1],P1,ddr3,ddr3 byte 0,107.039,108.115,107.577
+ddr3_dq[2],P2,ddr3,ddr3 byte 0,104.923,105.978,105.451
+ddr3_dq[3],N2,ddr3,ddr3 byte 0,102.18,103.207,102.694
+ddr3_dq[4],N4,ddr3,ddr3 byte 0,103.973,105.018,104.495
+ddr3_dq[5],N5,ddr3,ddr3 byte 0,91.766,92.688,92.227
+ddr3_dq[6],M5,ddr3,ddr3 byte 0,90.017,90.921,90.469
+ddr3_dq[7],M6,ddr3,ddr3 byte 0,89.488,90.387,89.938
+ddr3_dm[0],P6,ddr3,ddr3 byte 0,88.539,89.429,88.984
+ddr3_dqs_p[1],E1,ddr3,ddr3 byte 1,106.157,107.224,106.691
+ddr3_dqs_n[1],D1,ddr3,ddr3 byte 1,105.249,106.307,105.778
+ddr3_dq[8],G1,ddr3,ddr3 byte 1,98.43,99.419,98.924
+ddr3_dq[9],F1,ddr3,ddr3 byte 1,101.016,102.031,101.524
+ddr3_dq[10],E2,ddr3,ddr3 byte 1,112.544,113.675,113.109
+ddr3_dq[11],D2,ddr3,ddr3 byte 1,114.157,115.304,114.731
+ddr3_dq[12],C2,ddr3,ddr3 byte 1,112.677,113.809,113.243
+ddr3_dq[13],B1,ddr3,ddr3 byte 1,120.01,121.216,120.613
+ddr3_dq[14],B2,ddr3,ddr3 byte 1,112.179,113.306,112.743
+ddr3_dq[15],A1,ddr3,ddr3 byte 1,120.645,121.857,121.251
+ddr3_dm[1],F3,ddr3,ddr3 byte 1,103.447,104.487,103.967
+ddr3_ck_p[0],T1,ddr3,ddr3 addr/cmd,122.943,124.178,123.56
+ddr3_ck_n[0],U1,ddr3,ddr3 addr/cmd,121.923,123.149,122.536
+ddr3_addr[0],U2,ddr3,ddr3 addr/cmd,134.856,136.211,135.534
+ddr3_addr[1],V2,ddr3,ddr3 addr/cmd,123.456,124.697,124.077
+ddr3_addr[2],W1,ddr3,ddr3 addr/cmd,133.097,134.435,133.766
+ddr3_addr[3],R2,ddr3,ddr3 addr/cmd,121.298,122.517,121.907
+ddr3_addr[4],W2,ddr3,ddr3 addr/cmd,137.706,139.09,138.398
+ddr3_addr[5],U3,ddr3,ddr3 addr/cmd,122.012,123.238,122.625
+ddr3_addr[6],Y1,ddr3,ddr3 addr/cmd,144.271,145.72,144.995
+ddr3_addr[7],R3,ddr3,ddr3 addr/cmd,122.036,123.262,122.649
+ddr3_addr[8],Y2,ddr3,ddr3 addr/cmd,133.148,134.486,133.817
+ddr3_addr[9],AA1,ddr3,ddr3 addr/cmd,165.299,166.96,166.13
+ddr3_addr[10],V4,ddr3,ddr3 addr/cmd,129.067,130.364,129.716
+ddr3_addr[11],T4,ddr3,ddr3 addr/cmd,93.218,94.155,93.686
+ddr3_addr[12],Y3,ddr3,ddr3 addr/cmd,142.609,144.043,143.326
+ddr3_addr[13],W4,ddr3,ddr3 addr/cmd,134.684,136.038,135.361
+ddr3_addr[14],R4,ddr3,ddr3 addr/cmd,92.103,93.029,92.566
+ddr3_addr[15],AA3,ddr3,ddr3 addr/cmd,141.899,143.325,142.612
+ddr3_ba[0],Y4,ddr3,ddr3 addr/cmd,138.319,139.709,139.014
+ddr3_ba[1],U5,ddr3,ddr3 addr/cmd,93.156,94.093,93.625
+ddr3_ba[2],AB1,ddr3,ddr3 addr/cmd,167.013,168.692,167.853
+ddr3_ras_n,T5,ddr3,ddr3 addr/cmd,94.15,95.097,94.624
+ddr3_cas_n,V5,ddr3,ddr3 addr/cmd,103.749,104.792,104.27
+ddr3_we_n,AB2,ddr3,ddr3 addr/cmd,164.439,166.091,165.265
+ddr3_cs_n[0],W5,ddr3,ddr3 addr/cmd,118.557,119.749,119.153
+ddr3_odt[0],AA4,ddr3,ddr3 addr/cmd,135.395,136.755,136.075
+ddr3_cke[0],AB3,ddr3,ddr3 addr/cmd,165.133,166.793,165.963
+ddr3_reset_n,U6,ddr3,ddr3 addr/cmd,105.309,106.368,105.838
+qspi_dq[0],P22,qspi,,110.894,112.009,111.452
+qspi_dq[1],R22,qspi,,111.807,112.931,112.369
+qspi_dq[2],P21,qspi,,113.754,114.897,114.326
+qspi_dq[3],R21,qspi,,110.946,112.061,111.504
+qspi_cs_n,T19,qspi,,110.452,111.562,111.007
+qspi_cclk,L12,qspi,,111.407,112.527,111.967
+qspi_pudc_b,U22,qspi,,137.215,138.594,137.904
+clk100,W19,board,board,146.57,148.043,147.306
+uart_tx,F13,board,board,68.53,69.219,68.874
+uart_rx,F14,board,board,68.933,69.626,69.28
